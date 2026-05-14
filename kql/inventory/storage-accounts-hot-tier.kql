@@ -1,0 +1,27 @@
+// =================================================================
+// Storage Accounts en Hot tier uniquement
+// =================================================================
+// Identifie les comptes de stockage qui pourraient bénéficier d'un
+// Lifecycle Management policy ou du Smart Tier.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.storage/storageaccounts'
+| extend accessTier = tostring(properties.accessTier)
+| extend kind = tostring(kind)
+| extend sku = tostring(sku.name)
+| where accessTier == 'Hot' and kind in~ ('StorageV2', 'BlobStorage')
+| extend isHnsEnabled = tobool(properties.isHnsEnabled)
+| extend allowBlobPublicAccess = tobool(properties.allowBlobPublicAccess)
+| project name,
+          resourceGroup,
+          location,
+          sku,
+          kind,
+          accessTier,
+          isHnsEnabled,
+          allowBlobPublicAccess,
+          environment = tostring(tags.Environment),
+          owner = tostring(tags.Owner),
+          subscriptionId
+| order by resourceGroup, name

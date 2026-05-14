@@ -1,0 +1,36 @@
+// =================================================================
+// Inventaire des disques Premium déployés
+// =================================================================
+// Liste les disques Premium SSD / Premium SSD v2 / Ultra SSD.
+// Croiser avec les métriques IOPS sur 30j (Azure Monitor) pour identifier
+// les candidats à un downgrade vers Standard SSD.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.compute/disks'
+| extend tier = tostring(sku.tier)
+| where tier in~ ('Premium', 'PremiumV2', 'Ultra')
+| extend sku = tostring(sku.name)
+| extend sizeGB = toint(properties.diskSizeGB)
+| extend vmId = tolower(tostring(managedBy))
+| extend isAttached = isnotempty(vmId)
+| extend vmName = tostring(split(vmId, '/')[-1])
+| extend costPerGBMonthly = case(
+    tier =~ 'Premium', 0.135,
+    tier =~ 'PremiumV2', 0.165,
+    tier =~ 'Ultra', 0.280,
+    0.0)
+| extend costEstimateMonthlyEUR = round(sizeGB * costPerGBMonthly, 2)
+| project name,
+          resourceGroup,
+          location,
+          tier,
+          sku,
+          sizeGB,
+          costEstimateMonthlyEUR,
+          isAttached,
+          vmName,
+          environment = tostring(tags.Environment),
+          owner = tostring(tags.Owner),
+          subscriptionId
+| order by costEstimateMonthlyEUR desc

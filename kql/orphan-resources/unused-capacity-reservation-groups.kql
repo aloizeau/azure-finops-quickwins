@@ -1,0 +1,33 @@
+// =================================================================
+// Capacity Reservation Groups inutilisés ou sous-utilisés
+// =================================================================
+// /!\ LE PIÈGE LE PLUS COÛTEUX EN AZURE FINOPS.
+//
+// Un Capacity Reservation Group (CRG) garantit qu'Azure réserve PHYSIQUEMENT
+// de la capacité compute pour vos VMs futures. La facturation est identique
+// à celle de VMs qui tourneraient déjà, MÊME SI aucune VM n'est déployée dessus.
+//
+// Cas réel : 47 CRGs créés pour une DR jamais opérationnalisée = 8 400 EUR/mois pour rien.
+//
+// Cette requête identifie les CRGs avec un ratio
+//   "VMs associées / capacité réservée" < 50 %.
+//
+// Réf : https://learn.microsoft.com/azure/virtual-machines/capacity-reservation-overview
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.compute/capacityreservationgroups'
+| extend reservations = properties.capacityReservations
+| extend reservedCount = array_length(reservations)
+| extend associatedVMs = array_length(properties.virtualMachinesAssociated)
+| extend ratioPct = round(100.0 * todouble(associatedVMs) / iff(reservedCount == 0, 1.0, todouble(reservedCount)), 1)
+| project name,
+          resourceGroup,
+          location,
+          reservedCount,
+          associatedVMs,
+          ratioPct,
+          tags = tostring(tags),
+          subscriptionId
+| where ratioPct < 50
+| order by ratioPct asc, reservedCount desc

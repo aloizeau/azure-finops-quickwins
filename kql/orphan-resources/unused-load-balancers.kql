@@ -1,0 +1,34 @@
+// =================================================================
+// Load Balancers sans backend
+// =================================================================
+// Détecte les Standard Load Balancers qui n'ont aucun backend pool peuplé.
+// Les Basic Load Balancers sont gratuits, on les ignore.
+//
+// Coût indicatif : ~18 EUR/mois (Standard) + facturation par règle / data processed.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.network/loadbalancers'
+| extend sku = tostring(sku.name)
+| where sku =~ 'Standard'
+| extend backendPools = properties.backendAddressPools
+| extend backendPoolsCount = array_length(backendPools)
+| mv-expand pool = backendPools
+| extend backendsInPool = array_length(pool.properties.backendIPConfigurations) +
+                         array_length(pool.properties.loadBalancerBackendAddresses)
+| summarize totalBackends = sum(backendsInPool),
+            poolsCount = max(backendPoolsCount)
+            by id, name, resourceGroup, location, sku, tags = tostring(tags)
+| where totalBackends == 0 or poolsCount == 0
+| extend tagsDyn = parse_json(tags)
+| extend costEstimateMonthlyEUR = 18.0
+| project name,
+          resourceGroup,
+          location,
+          sku,
+          totalBackends,
+          poolsCount,
+          costEstimateMonthlyEUR,
+          owner = tostring(tagsDyn.Owner),
+          environment = tostring(tagsDyn.Environment)
+| order by resourceGroup

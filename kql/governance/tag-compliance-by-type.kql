@@ -1,0 +1,26 @@
+// =================================================================
+// Conformité tags par type de ressource (% de conformité)
+// =================================================================
+// Vue agrégée : pour chaque type de ressource, % qui ont les tags obligatoires.
+// Utile pour piloter une démarche de mise en conformité par typologie.
+// =================================================================
+
+Resources
+| where type startswith 'microsoft.compute'
+    or type startswith 'microsoft.storage'
+    or type startswith 'microsoft.sql'
+    or type startswith 'microsoft.web'
+    or type startswith 'microsoft.network'
+| extend missingEnv = iff(isnotempty(tostring(tags.Environment)), 0, 1),
+         missingOwner = iff(isnotempty(tostring(tags.Owner)), 0, 1),
+         missingCostCenter = iff(isnotempty(tostring(tags.CostCenter)), 0, 1)
+| summarize total = count(),
+            noEnv = sum(missingEnv),
+            noOwner = sum(missingOwner),
+            noCostCenter = sum(missingCostCenter)
+            by type
+| extend complianceEnvPct = round(100.0 * (total - noEnv) / total, 1),
+         complianceOwnerPct = round(100.0 * (total - noOwner) / total, 1),
+         complianceCCPct = round(100.0 * (total - noCostCenter) / total, 1)
+| project type, total, complianceEnvPct, complianceOwnerPct, complianceCCPct
+| order by total desc

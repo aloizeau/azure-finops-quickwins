@@ -1,0 +1,32 @@
+// =================================================================
+// App Service Plans : densité (nombre d'apps par plan)
+// =================================================================
+// Aide à identifier les plans sous-utilisés à mutualiser.
+// Cible : 0 plan avec une seule app, sauf si tier Free/Shared.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.web/serverfarms'
+| extend tier = tostring(sku.tier)
+| extend sku = tostring(sku.name)
+| extend capacity = toint(sku.capacity)
+| extend numberOfSites = toint(properties.numberOfSites)
+| extend isLinux = tobool(properties.reserved)
+| extend density = numberOfSites
+| extend recommendation = case(
+    numberOfSites == 0, 'DELETE (empty plan)',
+    numberOfSites == 1 and tier in~ ('Standard', 'PremiumV3', 'Basic'), 'Consider sharing this plan',
+    numberOfSites >= 5, 'Good density',
+    'Monitor density')
+| project name,
+          resourceGroup,
+          location,
+          sku,
+          tier,
+          capacity,
+          osType = iff(isLinux, 'Linux', 'Windows'),
+          numberOfSites,
+          recommendation,
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by tier desc, numberOfSites asc

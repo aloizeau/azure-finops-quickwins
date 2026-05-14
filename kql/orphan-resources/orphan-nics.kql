@@ -1,0 +1,27 @@
+// =================================================================
+// Network Interface Cards orphelines
+// =================================================================
+// NICs qui ne sont attachées à aucune VM ni Private Endpoint.
+//
+// Coût : gratuites mais polluent l'inventaire et compliquent l'audit.
+// Recommandation : suppression après notification de l'owner.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.network/networkinterfaces'
+| where isnull(properties.virtualMachine)
+    and isnull(properties.privateEndpoint)
+| extend privateIP = tostring(properties.ipConfigurations[0].properties.privateIPAddress)
+| extend subnetId = tostring(properties.ipConfigurations[0].properties.subnet.id)
+| extend subnet = tostring(split(subnetId, '/')[-1])
+| extend vnet = tostring(split(subnetId, '/')[-3])
+| project name,
+          resourceGroup,
+          location,
+          privateIP,
+          vnet,
+          subnet,
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by resourceGroup, name

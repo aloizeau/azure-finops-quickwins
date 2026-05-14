@@ -1,0 +1,32 @@
+// =================================================================
+// Private Endpoints orphelins
+// =================================================================
+// Détecte les Private Endpoints sans connexion active à la ressource cible
+// (provisioningState != Succeeded ou cible supprimée).
+//
+// Coût indicatif : ~7,30 EUR/mois (Private Endpoint) + facturation data processed.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.network/privateendpoints'
+| extend connectionStatus = tostring(properties.manualPrivateLinkServiceConnections[0].properties.privateLinkServiceConnectionState.status)
+| extend autoConnStatus = tostring(properties.privateLinkServiceConnections[0].properties.privateLinkServiceConnectionState.status)
+| extend status = case(
+    isnotempty(connectionStatus), connectionStatus,
+    isnotempty(autoConnStatus), autoConnStatus,
+    'Unknown')
+| extend targetResource = tostring(coalesce(
+    properties.privateLinkServiceConnections[0].properties.privateLinkServiceId,
+    properties.manualPrivateLinkServiceConnections[0].properties.privateLinkServiceId))
+| where status !in ('Approved', 'Pending')
+| extend costEstimateMonthlyEUR = 7.30
+| project name,
+          resourceGroup,
+          location,
+          status,
+          targetResource,
+          costEstimateMonthlyEUR,
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by resourceGroup

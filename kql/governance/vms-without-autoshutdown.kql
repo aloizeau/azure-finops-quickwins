@@ -1,0 +1,32 @@
+// =================================================================
+// VMs DEV/TEST sans auto-shutdown configuré
+// =================================================================
+// Identifie les VMs taguées Environment=dev/test/preprod ou dans un RG nommé "dev"
+// qui n'ont pas d'auto-shutdown schedule activé.
+//
+// Économie potentielle : ~67 % sur le compute (shutdown 19h-7h + WE).
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| extend environment = tolower(tostring(tags.Environment))
+| where environment in~ ('dev', 'test', 'preprod', 'qa', 'staging')
+   or resourceGroup contains 'dev'
+   or resourceGroup contains 'test'
+| extend vmName = name, vmId = tolower(tostring(id))
+| project vmId, vmName, resourceGroup, location, environment,
+          vmSize = tostring(properties.hardwareProfile.vmSize),
+          osType = tostring(properties.storageProfile.osDisk.osType),
+          owner = tostring(tags.Owner),
+          subscriptionId
+| join kind=leftouter (
+    Resources
+    | where type =~ 'microsoft.devtestlab/schedules'
+    | where properties.taskType =~ 'ComputeVmShutdownTask'
+    | extend scheduledVmId = tolower(tostring(properties.targetResourceId)),
+             scheduleStatus = tostring(properties.status)
+    | project scheduledVmId, scheduleStatus
+  ) on $left.vmId == $right.scheduledVmId
+| where isempty(scheduledVmId) or scheduleStatus !~ 'Enabled'
+| project vmName, resourceGroup, location, environment, vmSize, osType, owner, subscriptionId
+| order by environment, resourceGroup, vmName

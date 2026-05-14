@@ -1,0 +1,38 @@
+// =================================================================
+// Disques managés non rattachés (orphelins)
+// =================================================================
+// Détecte les disques managés qui ne sont attachés à aucune VM.
+// Estimation de coût mensuel basée sur ~0.05 EUR/GB pour Standard SSD.
+// Pour un coût précis, joindre avec Cost Management (pricing API).
+//
+// Scope     : Azure Resource Graph
+// Coût      : $0.05/GB/mois (Standard SSD indicatif)
+// Tags      : à enrichir avec policy d'expiration (review-required:YYYY-MM-DD)
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.compute/disks'
+| where managedBy == ''
+| extend ageInDays = datetime_diff('day', now(), todatetime(properties.timeCreated))
+| extend sizeGB = toint(properties.diskSizeGB)
+| extend sku = tostring(sku.name)
+| extend tier = tostring(sku.tier)
+| extend costPerGB = case(
+    tier =~ 'Premium',  0.135,
+    tier =~ 'StandardSSD', 0.070,
+    tier =~ 'Standard', 0.040,
+    tier =~ 'UltraSSD', 0.280,
+    0.05)
+| extend costEstimateMonthlyEUR = round(sizeGB * costPerGB / 1024 * 1024, 2)
+| project name,
+          resourceGroup,
+          location,
+          sizeGB,
+          sku,
+          tier,
+          ageInDays,
+          costEstimateMonthlyEUR,
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by costEstimateMonthlyEUR desc

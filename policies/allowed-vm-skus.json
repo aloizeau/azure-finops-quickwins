@@ -1,0 +1,56 @@
+{
+  "properties": {
+    "displayName": "Allowed VM SKUs (FinOps)",
+    "description": "Limit VM SKUs to a curated FinOps-approved list. Prevents exotic/expensive SKUs.",
+    "mode": "Indexed",
+    "metadata": {
+      "category": "FinOps",
+      "version": "1.0.0"
+    },
+    "parameters": {
+      "listOfAllowedSKUs": {
+        "type": "Array",
+        "metadata": {
+          "displayName": "Allowed VM SKUs",
+          "description": "Whitelist of approved SKUs (typically B-series, D-series, E-series, F-series)"
+        },
+        "defaultValue": [
+          "Standard_B2s",
+          "Standard_B2ms",
+          "Standard_B4ms",
+          "Standard_B8ms",
+          "Standard_D2s_v5",
+          "Standard_D4s_v5",
+          "Standard_D8s_v5",
+          "Standard_D16s_v5",
+          "Standard_E2s_v5",
+          "Standard_E4s_v5",
+          "Standard_E8s_v5",
+          "Standard_E16s_v5",
+          "Standard_F2s_v2",
+          "Standard_F4s_v2",
+          "Standard_F8s_v2"
+        ]
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Compute/virtualMachines"
+          },
+          {
+            "not": {
+              "field": "Microsoft.Compute/virtualMachines/sku.name",
+              "in": "[parameters('listOfAllowedSKUs')]"
+            }
+          }
+        ]
+      },
+      "then": {
+        "effect": "deny"
+      }
+    }
+  }
+}

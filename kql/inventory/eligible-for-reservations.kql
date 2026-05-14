@@ -1,0 +1,21 @@
+// =================================================================
+// VMs candidates à Reserved Instances
+// =================================================================
+// Identifie les VMs PROD allumées depuis longtemps : candidates aux Reservations 1 ou 3 ans.
+// Filtres : powerState=Running, environment=prod/production, location défini.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| extend powerState = tostring(properties.extended.instanceView.powerState.displayStatus)
+| extend vmSize = tostring(properties.hardwareProfile.vmSize)
+| extend osType = tostring(properties.storageProfile.osDisk.osType)
+| extend environment = tolower(tostring(tags.Environment))
+| extend priority = tostring(properties.priority)
+| where powerState =~ 'VM running'
+| where priority !~ 'Spot'                                          // exclure les Spots
+| where environment in~ ('prod', 'production') or resourceGroup contains 'prod'
+| summarize count = count(),
+            vmNames = make_set(name)
+            by vmSize, location, osType, environment
+| order by count desc

@@ -1,0 +1,18 @@
+// =================================================================
+// Détection de pics de coût (anomalies vs moyenne 30 jours)
+// =================================================================
+// Nécessite un export Cost Management Daily vers un Log Analytics Workspace
+// (custom table CostExports_CL ou équivalent — adapter le schéma à votre export).
+//
+// Détecte les jours où le coût d'une ressource dépasse 1.5x la moyenne 30j.
+// =================================================================
+
+// Adapter `CostExports_CL` au nom de votre table custom d'export
+CostExports_CL
+| where TimeGenerated > ago(60d)
+| summarize dailyCost = sum(Cost_d) by ResourceId_s, bin(TimeGenerated, 1d)
+| extend avg30d = avg(dailyCost) over (partition by ResourceId_s order by TimeGenerated rows between 30 preceding and 1 preceding)
+| extend spikeRatio = round(dailyCost / iff(avg30d == 0, 1.0, avg30d), 2)
+| where spikeRatio > 1.5 and dailyCost > 1.0
+| project TimeGenerated, ResourceId_s, dailyCost = round(dailyCost, 2), avg30d = round(avg30d, 2), spikeRatio
+| order by spikeRatio desc

@@ -1,0 +1,42 @@
+{
+  "properties": {
+    "displayName": "Audit Premium disks on DEV/TEST VMs",
+    "description": "Audit Premium SSD or Ultra SSD disks attached to VMs tagged Environment=dev/test. These environments rarely justify Premium storage.",
+    "mode": "Indexed",
+    "metadata": {
+      "category": "FinOps",
+      "version": "1.0.0"
+    },
+    "parameters": {
+      "targetEnvironments": {
+        "type": "Array",
+        "defaultValue": ["dev","test","preprod"],
+        "metadata": {
+          "displayName": "DEV/TEST environments",
+          "description": "Tag values for which Premium disks should be audited"
+        }
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Compute/disks"
+          },
+          {
+            "field": "Microsoft.Compute/disks/sku.tier",
+            "in": ["Premium","Ultra"]
+          },
+          {
+            "field": "tags['Environment']",
+            "in": "[parameters('targetEnvironments')]"
+          }
+        ]
+      },
+      "then": {
+        "effect": "audit"
+      }
+    }
+  }
+}

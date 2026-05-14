@@ -1,0 +1,30 @@
+// =================================================================
+// Snapshots oubliés (> 90 jours)
+// =================================================================
+// Détecte les snapshots dont la création remonte à plus de 90 jours.
+// Un snapshot coûte au prorata de la taille du disque source (~0.04 EUR/GB Standard HDD).
+//
+// Recommandation : tagger 'review-required:<date>' puis supprimer après 30 jours
+// sans réclamation de l'owner.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.compute/snapshots'
+| extend createdTime = todatetime(properties.timeCreated)
+| extend ageDays = datetime_diff('day', now(), createdTime)
+| where ageDays > 90
+| extend sizeGB = toint(properties.diskSizeGB)
+| extend incremental = tobool(properties.incremental)
+| extend costEstimateMonthlyEUR = round(sizeGB * 0.04, 2)
+| project name,
+          resourceGroup,
+          location,
+          sizeGB,
+          incremental,
+          createdTime,
+          ageDays,
+          costEstimateMonthlyEUR,
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by costEstimateMonthlyEUR desc

@@ -1,0 +1,29 @@
+// =================================================================
+// Storage Accounts vides ou inutilisés
+// =================================================================
+// Note : Resource Graph ne donne pas directement le volume des Storage Accounts.
+// Cette requête identifie les candidats à investiguer (jamais modifiés depuis 90j).
+// Vérifier le contenu manuellement ou via az storage blob list.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.storage/storageaccounts'
+| extend lastModified = todatetime(properties.lastGeoFailoverTime)
+| extend creationTime = todatetime(properties.creationTime)
+| extend ageDays = datetime_diff('day', now(), creationTime)
+| where ageDays > 90
+| extend sku = tostring(sku.name)
+| extend tier = tostring(properties.accessTier)
+| extend kind = tostring(kind)
+| project name,
+          resourceGroup,
+          location,
+          sku,
+          tier,
+          kind,
+          creationTime,
+          ageDays,
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by ageDays desc

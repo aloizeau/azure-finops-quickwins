@@ -1,0 +1,43 @@
+{
+  "properties": {
+    "displayName": "Allowed locations (FinOps)",
+    "description": "Restrict deployments to approved regions to avoid surprising egress / latency / compliance issues.",
+    "mode": "All",
+    "metadata": {
+      "category": "FinOps",
+      "version": "1.0.0"
+    },
+    "parameters": {
+      "listOfAllowedLocations": {
+        "type": "Array",
+        "metadata": {
+          "displayName": "Allowed locations",
+          "description": "List of approved Azure regions",
+          "strongType": "location"
+        },
+        "defaultValue": ["francecentral", "westeurope", "northeurope"]
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "location",
+            "notIn": "[parameters('listOfAllowedLocations')]"
+          },
+          {
+            "field": "location",
+            "notEquals": "global"
+          },
+          {
+            "field": "type",
+            "notEquals": "Microsoft.AzureActiveDirectory/b2cDirectories"
+          }
+        ]
+      },
+      "then": {
+        "effect": "deny"
+      }
+    }
+  }
+}

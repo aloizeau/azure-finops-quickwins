@@ -1,0 +1,18 @@
+// =================================================================
+// Top 20 tables Log Analytics par volume + coût mensuel estimé
+// =================================================================
+// À exécuter sur un Log Analytics Workspace (PAS sur Resource Graph).
+//
+// Tarif indicatif Analytics tier France Central : 2,80 EUR/Go.
+// Adapter `pricePerGB` selon votre région / engagement / Commitment Tier.
+// =================================================================
+
+let pricePerGB = 2.80;          // EUR
+let lookback = 30d;
+Usage
+| where TimeGenerated > ago(lookback)
+| where IsBillable == true
+| summarize totalGB = sum(Quantity) / 1024.0 by DataType, Solution
+| extend monthlyCostEUR = round(totalGB * pricePerGB, 2)
+| order by monthlyCostEUR desc
+| take 20

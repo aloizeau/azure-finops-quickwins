@@ -1,0 +1,27 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Output / exports
+*.csv
+*.json.tmp
+out/
+exports/
+
+# Auth / secrets
+*.pem
+*.key
+*.pfx
+.azure/
+azureauth.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Bicep
+*.bicep.metadata.json

@@ -1,0 +1,32 @@
+{
+  "rules": [
+    {
+      "enabled": true,
+      "name": "MoveLogsToCoolThenColdThenArchive",
+      "type": "Lifecycle",
+      "definition": {
+        "filters": {
+          "blobTypes": ["blockBlob"],
+          "prefixMatch": ["logs/", "archive/"]
+        },
+        "actions": {
+          "baseBlob": {
+            "tierToCool":    { "daysAfterModificationGreaterThan": 30 },
+            "tierToCold":    { "daysAfterModificationGreaterThan": 90 },
+            "tierToArchive": { "daysAfterModificationGreaterThan": 365 },
+            "delete":        { "daysAfterModificationGreaterThan": 2555 }
+          },
+          "snapshot": {
+            "tierToCool":    { "daysAfterCreationGreaterThan": 7 },
+            "tierToCold":    { "daysAfterCreationGreaterThan": 30 },
+            "delete":        { "daysAfterCreationGreaterThan": 90 }
+          },
+          "version": {
+            "tierToCool":    { "daysAfterCreationGreaterThan": 7 },
+            "delete":        { "daysAfterCreationGreaterThan": 365 }
+          }
+        }
+      }
+    }
+  ]
+}

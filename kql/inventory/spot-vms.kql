@@ -1,0 +1,27 @@
+// =================================================================
+// VMs en mode Spot
+// =================================================================
+// Cartographie des VMs déjà déployées en Spot, avec leur eviction policy.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| extend priority = tostring(properties.priority)
+| where priority =~ 'Spot'
+| extend evictionPolicy = tostring(properties.evictionPolicy)
+| extend maxPrice = todouble(properties.billingProfile.maxPrice)
+| extend vmSize = tostring(properties.hardwareProfile.vmSize)
+| extend osType = tostring(properties.storageProfile.osDisk.osType)
+| extend powerState = tostring(properties.extended.instanceView.powerState.displayStatus)
+| project name,
+          resourceGroup,
+          location,
+          vmSize,
+          osType,
+          evictionPolicy,
+          maxPrice,
+          powerState,
+          environment = tostring(tags.Environment),
+          owner = tostring(tags.Owner),
+          subscriptionId
+| order by location, vmSize

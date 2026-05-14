@@ -1,0 +1,21 @@
+// =================================================================
+// VMs avec CPU avg < 20 % sur 30 jours — candidates au right-sizing
+// =================================================================
+// ATTENTION : à exécuter sur un Log Analytics Workspace, pas sur Resource Graph.
+// Nécessite Azure Monitor Agent (AMA) ou Log Analytics Agent installé sur les VMs.
+//
+// Pour Resource Graph (cartographie sans métriques), voir vms-by-sku.kql.
+// =================================================================
+
+InsightsMetrics
+| where TimeGenerated > ago(30d)
+| where Origin == "vm.azm.ms"
+| where Namespace == "Processor" and Name == "UtilizationPercentage"
+| summarize avgCpu = avg(Val),
+            p95Cpu = percentile(Val, 95),
+            maxCpu = max(Val),
+            samples = count()
+            by Computer
+| where avgCpu < 20 and samples > 1000        // suffisamment de mesures
+| project Computer, avgCpu = round(avgCpu, 1), p95Cpu = round(p95Cpu, 1), maxCpu = round(maxCpu, 1), samples
+| order by avgCpu asc

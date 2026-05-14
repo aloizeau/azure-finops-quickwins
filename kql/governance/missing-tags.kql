@@ -1,0 +1,37 @@
+// =================================================================
+// Ressources sans tags obligatoires
+// =================================================================
+// Liste les ressources sans tag Environment OU Owner OU CostCenter.
+// Adapter la liste des tags requis à vos conventions internes.
+// =================================================================
+
+let requiredTags = dynamic(['Environment', 'Owner', 'CostCenter']);
+Resources
+| where type !in (
+    'microsoft.resources/subscriptions',
+    'microsoft.resources/subscriptions/resourcegroups',
+    'microsoft.compute/virtualmachines/extensions',
+    'microsoft.network/networkinterfaces',
+    'microsoft.network/networkwatchers',
+    'microsoft.insights/components',
+    'microsoft.insights/actiongroups'
+)
+| extend missingEnv      = iff(isempty(tostring(tags.Environment)), 1, 0)
+| extend missingOwner    = iff(isempty(tostring(tags.Owner)), 1, 0)
+| extend missingCC       = iff(isempty(tostring(tags.CostCenter)), 1, 0)
+| extend missingApp      = iff(isempty(tostring(tags.Application)), 1, 0)
+| extend missingProject  = iff(isempty(tostring(tags.Project)), 1, 0)
+| extend missingCount    = missingEnv + missingOwner + missingCC
+| where missingCount > 0
+| project id,
+          name,
+          resourceGroup,
+          type,
+          location,
+          missingEnv,
+          missingOwner,
+          missingCC,
+          missingApp,
+          missingProject,
+          subscriptionId
+| order by missingCount desc, type, name

@@ -1,0 +1,45 @@
+{
+  "properties": {
+    "displayName": "Require FinOps tags on resource groups",
+    "description": "Block resource group creation/update if Environment, Owner or CostCenter tag is missing.",
+    "mode": "All",
+    "metadata": {
+      "category": "FinOps",
+      "version": "1.0.0"
+    },
+    "parameters": {
+      "requiredTags": {
+        "type": "Array",
+        "metadata": {
+          "displayName": "Required tag names",
+          "description": "List of tag names that must be present on resource groups"
+        },
+        "defaultValue": ["Environment", "Owner", "CostCenter"]
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Resources/subscriptions/resourceGroups"
+          },
+          {
+            "count": {
+              "value": "[parameters('requiredTags')]",
+              "name": "tagName",
+              "where": {
+                "value": "[empty(field(concat('tags[', current('tagName'), ']')))]",
+                "equals": true
+              }
+            },
+            "greater": 0
+          }
+        ]
+      },
+      "then": {
+        "effect": "deny"
+      }
+    }
+  }
+}

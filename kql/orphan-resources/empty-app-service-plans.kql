@@ -1,0 +1,46 @@
+// =================================================================
+// App Service Plans vides
+// =================================================================
+// Détecte les App Service Plans qui n'hébergent aucune Web App / Function App.
+//
+// Coût indicatif :
+//   - B1  : ~13 EUR/mois
+//   - S1  : ~70 EUR/mois
+//   - P1v3: ~125 EUR/mois
+//   - P2v3: ~250 EUR/mois
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.web/serverfarms'
+| extend numberOfSites = toint(properties.numberOfSites)
+| where numberOfSites == 0
+| extend tier = tostring(sku.tier)
+| extend sku = tostring(sku.name)
+| extend capacity = toint(sku.capacity)
+| extend isLinux = tobool(properties.reserved)
+| extend costEstimateMonthlyEUR = case(
+    sku =~ 'F1', 0.0,
+    sku =~ 'B1', 13.0,
+    sku =~ 'B2', 26.0,
+    sku =~ 'B3', 52.0,
+    sku =~ 'S1', 70.0,
+    sku =~ 'S2', 140.0,
+    sku =~ 'S3', 280.0,
+    sku =~ 'P0v3', 60.0,
+    sku =~ 'P1v3', 125.0,
+    sku =~ 'P2v3', 250.0,
+    sku =~ 'P3v3', 500.0,
+    -1.0)
+| extend costEstimateMonthlyEUR = costEstimateMonthlyEUR * capacity
+| project name,
+          resourceGroup,
+          location,
+          sku,
+          tier,
+          capacity,
+          osType = iff(isLinux, 'Linux', 'Windows'),
+          costEstimateMonthlyEUR,
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by costEstimateMonthlyEUR desc

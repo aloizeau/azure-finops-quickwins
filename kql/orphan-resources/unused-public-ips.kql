@@ -1,0 +1,33 @@
+// =================================================================
+// Public IPs réservées non utilisées
+// =================================================================
+// Détecte les Public IPs qui ne sont attachées à aucune ressource
+// (NIC, Load Balancer, NAT Gateway, VPN Gateway, App Gateway, Bastion, Firewall).
+//
+// Coût indicatif : ~3 EUR/IP/mois (Standard SKU, IPv4)
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.network/publicipaddresses'
+| where isnull(properties.ipConfiguration)
+    and isnull(properties.natGateway)
+| extend sku = tostring(sku.name)
+| extend tier = tostring(sku.tier)
+| extend allocationMethod = tostring(properties.publicIPAllocationMethod)
+| extend ip = tostring(properties.ipAddress)
+| extend ageDays = datetime_diff('day', now(), todatetime(properties.idleTimeoutInMinutes))
+| extend costEstimateMonthlyEUR = case(
+    sku =~ 'Standard', 3.0,
+    sku =~ 'Basic', 2.5,
+    2.5)
+| project name,
+          resourceGroup,
+          location,
+          ip,
+          sku,
+          allocationMethod,
+          costEstimateMonthlyEUR,
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by sku desc, resourceGroup

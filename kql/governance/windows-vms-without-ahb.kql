@@ -1,0 +1,26 @@
+// =================================================================
+// VMs Windows sans Azure Hybrid Benefit
+// =================================================================
+// Identifie les VMs Windows pour lesquelles AHB n'est pas activé.
+// Économie potentielle : -36 à -56 % sur le coût compute.
+// Pré-requis : Software Assurance Windows Server ou abonnement valide.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| extend osType = tostring(properties.storageProfile.osDisk.osType)
+| extend licenseType = tostring(properties.licenseType)
+| where osType =~ 'Windows'
+| where licenseType !in~ ('Windows_Server', 'Windows_Client')
+| extend vmSize = tostring(properties.hardwareProfile.vmSize)
+| extend powerState = tostring(properties.extended.instanceView.powerState.displayStatus)
+| project name,
+          resourceGroup,
+          location,
+          vmSize,
+          powerState,
+          licenseType,
+          environment = tostring(tags.Environment),
+          owner = tostring(tags.Owner),
+          subscriptionId
+| order by resourceGroup, name

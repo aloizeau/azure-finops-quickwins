@@ -1,0 +1,20 @@
+// =================================================================
+// Network Security Groups non attachés
+// =================================================================
+// Détecte les NSGs qui ne sont attachés à aucun subnet ni NIC.
+// Coût : gratuits mais polluent l'inventaire et compliquent l'audit.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.network/networksecuritygroups'
+| extend hasSubnets = array_length(properties.subnets) > 0
+| extend hasNICs = array_length(properties.networkInterfaces) > 0
+| where hasSubnets == false and hasNICs == false
+| project name,
+          resourceGroup,
+          location,
+          rulesCount = array_length(properties.securityRules),
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by resourceGroup

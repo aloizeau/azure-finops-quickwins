@@ -1,0 +1,27 @@
+// =================================================================
+// Inventaire des VMs par SKU
+// =================================================================
+// Cartographie complète des VMs déployées : taille, OS, état, AHB.
+// Utile pour identifier les candidats à right-sizing, Reserved Instances, Hybrid Benefit.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| extend vmSize = tostring(properties.hardwareProfile.vmSize)
+| extend osType = tostring(properties.storageProfile.osDisk.osType)
+| extend licenseType = tostring(properties.licenseType)
+| extend powerState = tostring(properties.extended.instanceView.powerState.displayStatus)
+| extend zones = strcat_array(zones, ', ')
+| project name,
+          resourceGroup,
+          location,
+          vmSize,
+          osType,
+          zones,
+          powerState,
+          licenseType,
+          ahbEnabled = iff(licenseType in~ ('Windows_Server', 'Windows_Client', 'RHEL_BYOS', 'SLES_BYOS'), 'Yes', 'No'),
+          environment = tostring(tags.Environment),
+          owner = tostring(tags.Owner),
+          subscriptionId
+| order by location, vmSize, name

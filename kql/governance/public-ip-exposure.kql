@@ -1,0 +1,30 @@
+// =================================================================
+// Ressources exposées sur Internet (public IP attachée)
+// =================================================================
+// Identifie les VMs, App Gateways, Load Balancers exposés publiquement.
+// Utile pour réviser la surface d'attaque et envisager Private Link / Front Door.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.network/publicipaddresses'
+| where isnotnull(properties.ipConfiguration) or isnotnull(properties.natGateway)
+| extend ip = tostring(properties.ipAddress)
+| extend assocId = tolower(tostring(properties.ipConfiguration.id))
+| extend assocResType = case(
+    assocId contains '/networkinterfaces/', 'NIC (VM)',
+    assocId contains '/loadbalancers/', 'Load Balancer',
+    assocId contains '/applicationgateways/', 'Application Gateway',
+    assocId contains '/azureFirewalls/', 'Azure Firewall',
+    assocId contains '/bastionhosts/', 'Bastion',
+    assocId contains '/vpnGateways/', 'VPN Gateway',
+    assocId contains '/natgateways/', 'NAT Gateway',
+    'Other')
+| project name = tostring(name),
+          ip,
+          resourceGroup,
+          location,
+          sku = tostring(sku.name),
+          assocResType,
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by assocResType, resourceGroup

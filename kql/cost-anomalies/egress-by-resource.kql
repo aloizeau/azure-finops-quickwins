@@ -1,0 +1,20 @@
+// =================================================================
+// Top ressources par bande passante sortante (egress)
+// =================================================================
+// À exécuter sur un Log Analytics Workspace avec les Azure Activity Logs
+// ou AzureMetrics activés et envoyés au workspace.
+//
+// Aide à identifier les "fuites" d'egress (replication cross-region, etc.).
+// =================================================================
+
+AzureMetrics
+| where TimeGenerated > ago(30d)
+| where ResourceProvider in ("MICROSOFT.NETWORK", "MICROSOFT.COMPUTE", "MICROSOFT.STORAGE", "MICROSOFT.WEB")
+| where MetricName in ("BytesOut", "BytesSent", "Outbound Traffic", "Egress", "BlobEgressBytes")
+| extend resourceName = tostring(split(Resource, '/')[-1])
+| extend resourceType = ResourceProvider
+| summarize totalGB = sum(Total) / pow(1024, 3),
+            avgGBPerDay = avg(Total) / pow(1024, 3)
+            by Resource, resourceName, resourceType, MetricName
+| order by totalGB desc
+| take 20

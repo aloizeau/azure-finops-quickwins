@@ -1,0 +1,19 @@
+// =================================================================
+// Route Tables non attachées
+// =================================================================
+// Détecte les UDR (User Defined Routes / Route Tables) qui ne sont attachées
+// à aucun subnet. Gratuites mais polluent l'inventaire.
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.network/routetables'
+| where array_length(properties.subnets) == 0
+| project name,
+          resourceGroup,
+          location,
+          routesCount = array_length(properties.routes),
+          disableBgpRoutePropagation = tobool(properties.disableBgpRoutePropagation),
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by resourceGroup

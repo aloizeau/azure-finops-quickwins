@@ -1,0 +1,36 @@
+// =================================================================
+// SQL Databases par tier
+// =================================================================
+// Cartographie des SQL Databases : tier, taille, modèle compute.
+// Identifie les candidats à Serverless (DEV/TEST, usage sporadique).
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.sql/servers/databases'
+| where name != 'master'
+| extend tier = tostring(sku.tier)
+| extend sku = tostring(sku.name)
+| extend capacity = toint(sku.capacity)
+| extend family = tostring(sku.family)
+| extend computeModel = case(
+    sku startswith 'GP_S_', 'Serverless',
+    sku startswith 'GP_', 'Provisioned',
+    sku startswith 'HS_', 'Hyperscale',
+    sku startswith 'BC_', 'BusinessCritical',
+    tier =~ 'Basic', 'Basic DTU',
+    tier =~ 'Standard', 'Standard DTU',
+    tier =~ 'Premium', 'Premium DTU',
+    'Other')
+| extend serverName = tostring(split(id, '/')[8])
+| project databaseName = name,
+          serverName,
+          resourceGroup,
+          location,
+          tier,
+          sku,
+          family,
+          capacity,
+          computeModel,
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by tier desc, computeModel

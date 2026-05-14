@@ -1,0 +1,28 @@
+{
+  "properties": {
+    "displayName": "Audit unassociated Public IP addresses",
+    "description": "Audits Public IP addresses that are not associated to any resource (NIC, Load Balancer, NAT Gateway, etc.).",
+    "mode": "All",
+    "metadata": {
+      "category": "FinOps",
+      "version": "1.0.0"
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Network/publicIPAddresses"
+          },
+          {
+            "field": "Microsoft.Network/publicIPAddresses/ipConfiguration.id",
+            "exists": "false"
+          }
+        ]
+      },
+      "then": {
+        "effect": "audit"
+      }
+    }
+  }
+}

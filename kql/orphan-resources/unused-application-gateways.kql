@@ -1,0 +1,35 @@
+// =================================================================
+// Application Gateways sans backend pools peuplés
+// =================================================================
+// Détecte les App Gateways sans backend ou avec des backend pools tous vides.
+//
+// Coût indicatif :
+//   - Standard_v2 : ~250 EUR/mois minimum
+//   - WAF_v2      : ~330 EUR/mois minimum
+// =================================================================
+
+Resources
+| where type =~ 'microsoft.network/applicationgateways'
+| extend skuName = tostring(properties.sku.name)
+| extend tier = tostring(properties.sku.tier)
+| extend backendPools = properties.backendAddressPools
+| mv-apply pool = backendPools on (
+    extend addresses = array_length(pool.properties.backendAddresses) + array_length(pool.properties.backendIPConfigurations)
+    | summarize totalBackends = sum(addresses)
+)
+| where totalBackends == 0
+| extend costEstimateMonthlyEUR = case(
+    tier startswith 'WAF', 330.0,
+    tier startswith 'Standard', 250.0,
+    150.0)
+| project name,
+          resourceGroup,
+          location,
+          skuName,
+          tier,
+          totalBackends,
+          costEstimateMonthlyEUR,
+          owner = tostring(tags.Owner),
+          environment = tostring(tags.Environment),
+          subscriptionId
+| order by costEstimateMonthlyEUR desc
